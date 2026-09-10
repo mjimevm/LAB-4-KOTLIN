@@ -18,7 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -31,11 +31,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,9 +45,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.lab6.ui.theme.Lab6Theme
-import java.io.Serializable
-
-data class HistoryEntry(val valor: Int, val esIncremento: Boolean) : Serializable
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -73,12 +68,7 @@ fun Contador(
     var max by rememberSaveable { mutableIntStateOf(0) }
     var min by rememberSaveable { mutableIntStateOf(0) }
     var cambiosTotales by rememberSaveable { mutableIntStateOf(0) }
-    val historial = rememberSaveable(
-        saver = listSaver(
-            save = { it.toList() },
-            restore = { it.toMutableStateList() }
-        )
-    ) { mutableStateListOf<HistoryEntry>() }
+    var historial by rememberSaveable { mutableStateOf(listOf<Int>()) }
 
     Column(
         modifier = modifier.padding(16.dp),
@@ -110,7 +100,7 @@ fun Contador(
                         decrementosTotales++
                         cambiosTotales++
                         if (contador < min) min = contador
-                        historial.add(HistoryEntry(contador, false))
+                        historial = historial + contador
                     },
                     colors = IconButtonDefaults.iconButtonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
@@ -134,7 +124,7 @@ fun Contador(
                         incrementosTotales++
                         cambiosTotales++
                         if (contador > max) max = contador
-                        historial.add(HistoryEntry(contador, true))
+                        historial = historial + contador
                     },
                     colors = IconButtonDefaults.iconButtonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
@@ -170,17 +160,20 @@ fun Contador(
                     .weight(1f),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 8.dp)
             ) {
-                items(historial) { item ->
+                itemsIndexed(historial) { index, valorActual ->
+                    val valorAnterior = if (index == 0) 0 else historial[index - 1]
+                    val esIncremento = valorActual > valorAnterior
+                    
                     Box(
                         modifier = Modifier
                             .padding(4.dp)
                             .aspectRatio(1f)
                             .clip(RoundedCornerShape(8.dp))
-                            .background(if (item.esIncremento) Color(0xFF4CAF50) else Color(0xFFF44336)),
+                            .background(if (esIncremento) Color(0xFF4CAF50) else Color(0xFFF44336)),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = item.valor.toString(),
+                            text = valorActual.toString(),
                             color = Color.White,
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp
@@ -198,7 +191,7 @@ fun Contador(
                 max = 0
                 min = 0
                 cambiosTotales = 0
-                historial.clear()
+                historial = emptyList()
             },
             modifier = Modifier
                 .fillMaxWidth()
